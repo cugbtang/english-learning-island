@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>英语学习岛 2D · English Learning Island</title>
+<style>
+:root{
+  --sky1:#8fd3ff; --sky2:#d9f2ff; --sun:#fff3b0;
+  --grass:#7ed957; --grass2:#5fbf3f; --sand:#f6dea0;
+  --ink:#33415c; --paper:#fffdf6; --line:#e7e0cf;
+  --red:#ff6b6b; --gold:#ffb703; --blue:#4d96ff; --green:#43aa6b;
+  --shadow:0 8px 24px rgba(40,70,110,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;color:var(--ink)}
+#app{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 62%,#eaf7ff 100%)}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+.topbar{position:absolute;top:0;left:0;right:0;padding:14px 18px;display:flex;gap:10px;align-items:center;z-index:5;pointer-events:none}
+.pill{pointer-events:auto;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border:2px solid #fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;display:flex;gap:6px;align-items:center;box-shadow:var(--shadow)}
+.pill .ic{font-size:18px}
+.pill.coin{color:#b26b00}.pill.gem{color:#7a4fd0}.pill.lv{color:#2a7d4f}
+.spacer{flex:1}
+.iconbtn{pointer-events:auto;width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:#fff;box-shadow:var(--shadow);font-size:20px;cursor:pointer;display:grid;place-items:center;transition:.15s}
+.iconbtn:hover{transform:translateY(-2px)}
+.title{position:absolute;top:62px;left:0;right:0;text-align:center;z-index:4;pointer-events:none}
+.title h1{margin:0;font-size:clamp(20px,4.6vw,30px);letter-spacing:2px;color:#fff;text-shadow:0 2px 0 #ffb703,0 4px 12px rgba(0,80,140,.35)}
+.title p{margin:2px 0 0;font-size:12px;color:#3a6ea5;font-weight:700;letter-spacing:1px}
+
+.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border:2px solid #fff;border-radius:22px;box-shadow:var(--shadow);z-index:5}
+.dock button{border:0;background:transparent;border-radius:15px;padding:8px 12px;min-width:66px;cursor:pointer;font-weight:800;font-size:13px;color:#5a6b85;display:flex;flex-direction:column;align-items:center;gap:2px;transition:.15s}
+.dock button .ic{font-size:23px}
+.dock button:hover{background:#f0f7ff;transform:translateY(-2px)}
+.dock button.on{background:linear-gradient(180deg,#ffd166,#ffb703);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.hint{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(255,255,255,.8);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;color:#6b7a90;pointer-events:none;white-space:nowrap}
+
+.mask{position:absolute;inset:0;background:rgba(24,48,80,.42);z-index:20;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
+.mask.show{display:flex}
+.modal{width:min(560px,100%);max-height:86vh;overflow:auto;background:var(--paper);border:3px solid #fff;border-radius:26px;box-shadow:0 20px 60px rgba(20,50,90,.35);animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.9) translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.mhead{position:sticky;top:0;background:linear-gradient(135deg,#5ac8fa,#4d96ff);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:10px;border-radius:23px 23px 0 0;z-index:2}
+.mhead h2{margin:0;font-size:19px;flex:1}
+.mhead .close{border:0;background:rgba(255,255,255,.25);color:#fff;width:32px;height:32px;border-radius:50%;font-size:20px;cursor:pointer;line-height:1}
+.mbody{padding:18px 20px 22px}
+.sub{font-size:13px;color:#8090a8;margin:0 0 12px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;transition:.15s;text-align:center;font-weight:800}
+.card:hover{transform:translateY(-3px);border-color:#7ec8ff;box-shadow:0 6px 16px rgba(70,140,220,.18)}
+.card.lock{opacity:.5;cursor:not-allowed;filter:grayscale(.6)}
+.card .big{font-size:38px;display:block;margin-bottom:6px}
+.card small{display:block;font-weight:600;color:#8a97ab;font-size:11px;margin-top:3px}
+.btn{border:0;border-radius:14px;padding:11px 18px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#5ac8fa,#4d96ff);box-shadow:0 4px 0 #2f6fd0;transition:.1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2f6fd0}
+.btn.gold{background:linear-gradient(180deg,#ffd166,#ffb703);box-shadow:0 4px 0 #d18f00;color:#6b4200}
+.btn.green{background:linear-gradient(180deg,#69db8f,#35a86a);box-shadow:0 4px 0 #237a4a}
+.btn.red{background:linear-gradient(180deg,#ff8a8a,#ff5c5c);box-shadow:0 4px 0 #c73b3b}
+.btn.ghost{background:#eef3fa;color:#5a6b85;box-shadow:0 3px 0 #d6e0ee}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.center{text-align:center}
+.bar{height:14px;background:#eef2f7;border-radius:999px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#69db8f,#35a86a);border-radius:999px;transition:width .3s}
+.tag{display:inline-block;background:#eef3fa;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#5a6b85;margin:2px}
+.wordcard{background:linear-gradient(180deg,#fff,#fff7e2);border:3px solid #ffd166;border-radius:20px;padding:18px;text-align:center}
+.wordcard .em{font-size:72px;line-height:1.1}
+.wordcard .en{font-size:28px;font-weight:900;letter-spacing:1px;color:#2f6fd0;margin:6px 0}
+.wordcard .cn{font-size:15px;color:#7a889c}
+.opt{background:#fff;border:2px solid #dbe6f5;border-radius:14px;padding:12px 8px;font-weight:800;font-size:16px;cursor:pointer;transition:.12s}
+.opt:hover{border-color:#4d96ff;background:#f2f8ff}
+.opt.right{background:#d9f7e4;border-color:#35a86a;color:#1d7a49}
+.opt.wrong{background:#ffe0e0;border-color:#ff5c5c;color:#c33}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.stat b{color:#2f6fd0}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:330px;margin:0 auto}
+.cell{aspect-ratio:1;border-radius:10px;background:#fff;border:2px solid #dbe6f5;display:grid;place-items:center;font-size:24px;font-weight:900;cursor:pointer;user-select:none}
+.cell.x{color:#e74c3c}.cell.o{color:#2f6fd0}
+.scrabble{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.tile{width:42px;height:48px;border-radius:10px;background:#fff;border:2px solid #ffd166;display:grid;place-items:center;font-size:22px;font-weight:900;cursor:pointer}
+.tile.sel{background:#4d96ff;color:#fff;border-color:#4d96ff}
+.slot{width:42px;height:48px;border-radius:10px;border:2px dashed #b9c8dc;display:grid;place-items:center;font-size:22px;font-weight:900;cursor:pointer;background:#f7faff}
+.slot.f{background:#fffbe8;border-style:solid;border-color:#ffd166}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:0 auto}
+.mcell{aspect-ratio:1;border-radius:12px;background:linear-gradient(180deg,#4d96ff,#2f6fd0);color:#fff;display:grid;place-items:center;font-size:26px;cursor:pointer;transition:.2s}
+.mcell.open{background:#fff;border:2px solid #ffd166;color:#333}
+.mcell.done{background:#d9f7e4;border-color:#35a86a;opacity:.8}
+.toast{position:absolute;left:50%;top:120px;transform:translateX(-50%);z-index:40;background:rgba(35,55,85,.92);color:#fff;padding:10px 20px;border-radius:999px;font-weight:800;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+.fisharea{position:relative;height:220px;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#7fd8ff,#2f8fd0);border:3px solid #fff}
+.fish{position:absolute;font-size:42px;cursor:pointer;transition:transform .1s}
+.wave{position:absolute;left:0;right:0;bottom:0;height:26px;background:repeating-linear-gradient(90deg,#3ea0e0 0 18px,#2f8fd0 18px 36px);opacity:.7}
+.ludo{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;max-width:400px;margin:0 auto;padding:6px;background:#fff;border-radius:14px}
+.lc{aspect-ratio:1;border-radius:5px;background:#eef3fa;display:grid;place-items:center;font-size:16px}
+.lc.s{background:#ffe2e2}.lc.e{background:#e2f0ff}.lc.g{background:#e6f8e6}.lc.h{background:#fff3d6}
+.mini{font-size:12px;color:#8a97ab;font-weight:600}
+@media(max-width:480px){.dock button{min-width:56px;padding:7px 8px}.topbar{padding:10px}.pill{font-size:13px;padding:7px 10px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div class="topbar">
+    <div class="pill coin"><span class="ic">🪙</span><span id="uiCoin">0</span></div>
+    <div class="pill gem"><span class="ic">💎</span><span id="uiGem">0</span></div>
+    <div class="pill lv"><span class="ic">🐾</span><span id="uiPet">波波</span> Lv.<span id="uiLv">1</span></div>
+    <div class="spacer"></div>
+    <button class="iconbtn" title="家长中心" onclick="openParent()">👨‍👩‍👧</button>
+    <button class="iconbtn" title="设置" onclick="openSettings()">⚙️</button>
+  </div>
+  <div class="title"><h1>英语学习岛 2D</h1><p>ENGLISH LEARNING ISLAND</p></div>
+  <div class="hint">👆 点击岛上建筑进入 · 点击地面移动</div>
+  <nav class="dock">
+    <button data-nav="study" onclick="openStudy()"><span class="ic">📚</span>学习</button>
+    <button data-nav="pet" onclick="openPet()"><span class="ic">🐾</span>宠物</button>
+    <button data-nav="games" onclick="openGames()"><span class="ic">🎪</span>游乐场</button>
+    <button data-nav="home" onclick="openHome()"><span class="ic">🏠</span>家园</button>
+  </nav>
+  <div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="mask" id="confirmMask" style="z-index:30"><div class="modal" style="width:min(380px,100%)" id="confirmBox"></div></div>
+</div>
+
+<script>
+/* ==================== 数据 ==================== */
+const UNITS=[
+ {id:1,name:'Unit 1  Hello!',em:'👋',words:[['pen','钢笔','🖊️'],['pencil','铅笔','✏️'],['pencil box','铅笔盒','🧰'],['book','书','📖'],['ruler','尺子','📏'],['eraser','橡皮','🧽'],['crayon','蜡笔','🖍️'],['bag','书包','🎒'],['school','学校','🏫']]},
+ {id:2,name:'Unit 2  Colours',em:'🎨',words:[['red','红色','🔴'],['green','绿色','🟢'],['yellow','黄色','🟡'],['blue','蓝色','🔵'],['black','黑色','⚫'],['brown','棕色','🟤'],['white','白色','⚪'],['orange','橙色','🟠'],['pink','粉色','🌸']]},
+ {id:3,name:'Unit 3  Look at me',em:'🙂',words:[['face','脸','😊'],['ear','耳朵','👂'],['eye','眼睛','👁️'],['nose','鼻子','👃'],['mouth','嘴巴','👄'],['arm','手臂','💪'],['hand','手','✋'],['head','头','🧠'],['body','身体','🧍'],['leg','腿','🦵'],['foot','脚','🦶']]},
+ {id:4,name:'Unit 4  We love animals',em:'🐾',words:[['duck','鸭子','🦆'],['pig','猪','🐷'],['cat','猫','🐱'],['bear','熊','🐻'],['dog','狗','🐶'],['elephant','大象','🐘'],['monkey','猴子','🐵'],['bird','鸟','🐦'],['tiger','老虎','🐯'],['panda','熊猫','🐼'],['zoo','动物园','🦁']]},
+ {id:5,name:"Unit 5  Let's eat!",em:'🍞',words:[['bread','面包','🍞'],['juice','果汁','🧃'],['egg','鸡蛋','🥚'],['milk','牛奶','🥛'],['water','水','💧'],['cake','蛋糕','🍰'],['fish','鱼','🐟'],['rice','米饭','🍚'],['hamburger','汉堡','🍔'],['hot dog','热狗','🌭'],['chicken','鸡肉','🍗']]},
+ {id:6,name:'Unit 6  Happy birthday!',em:'🎂',words:[['one','一','1️⃣'],['two','二','2️⃣'],['three','三','3️⃣'],['four','四','4️⃣'],['five','五','5️⃣'],['six','六','6️⃣'],['seven','七','7️⃣'],['eight','八','8️⃣'],['nine','九','9️⃣'],['ten','十','🔟'],['doll','洋娃娃','🪆'],['boat','小船','⛵'],['ball','球','⚽'],['kite','风筝','🪁'],['balloon','气球','🎈']]}
+];
+const DIALOG=[
+ {q:'Hello! I’m Wu Binbin.',opts:['Hi! I’m Sarah.','Goodbye!'],a:0,cn:'你好！我是吴彬彬。'},
+ {q:'What’s your name?',opts:['My name is John.','I’m fine.'],a:0,cn:'你叫什么名字？'},
+ {q:'Nice to meet you!',opts:['Nice to meet you, too.','Thank you.'],a:0,cn:'很高兴认识你！'},
+ {q:'How are you?',opts:['I’m fine, thank you.','It’s a pen.'],a:0,cn:'你好吗？'},
+ {q:'Good morning!',opts:['Good morning!','Good night!'],a:0,cn:'早上好！'},
+ {q:'Have some juice.',opts:['Thank you.','Here you are.'],a:0,cn:'喝点果汁吧。'},
+ {q:'How old are you?',opts:['I’m nine.','It’s red.'],a:0,cn:'你几岁了？'},
+ {q:'Happy birthday!',opts:['Thank you!','You’re welcome.'],a:0,cn:'生日快乐！'}
+];
+const PETS=[
+ {lv:1,em:'🐶',name:'波波',title:'小奶狗',need:0},
+ {lv:3,em:'🐱',name:'咪咪',title:'小猫咪',need:60},
+ {lv:5,em:'🦊',name:'闪闪',title:'小狐狸',need:180},
+ {lv:8,em:'🐼',name:'团团',title:'熊猫仔',need:400},
+ {lv:12,em:'🦁',name:'威威',title:'小狮子',need:800},
+ {lv:16,em:'🐉',name:'龙龙',title:'祥云龙',need:1500}
+];
+const SKINS=[
+ {id:0,name:'原装项圈',em:'🔴',cost:0},
+ {id:1,name:'墨镜',em:'🕶️',cost:40},
+ {id:2,name:'蝴蝶结',em:'🎀',cost:60},
+ {id:3,name:'小皇冠',em:'👑',cost:120},
+ {id:4,name:'宇航头盔',em:'🪐',cost:200}
+];
+const GAMES=[
+ {id:'fish',name:'出海钓鱼',em:'🎣',desc:'看准时机收竿，钓金币！'},
+ {id:'gobang',name:'五子棋',em:'⚫',desc:'和电脑比谁先连成五子'},
+ {id:'ludo',name:'飞行棋',em:'🎲',desc:'掷骰子，第一个到终点'},
+ {id:'memory',name:'单词翻翻乐',em:'🃏',desc:'翻出单词和图片的配对'}
+];
+
+/* ==================== 状态 ==================== */
+const KEY='english_island_v1';
+let S={coin:120,gem:3,petExp:0,petLv:1,skin:0,owned:[0],learned:{},today:{},totalSec:0,games:0,correct:0,wrong:0,days:[]};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function logToday(k,n){const d=todayStr();if(!S.today[d])S.today[d]={w:0,q:0,g:0,sec:0};S.today[d][k]=(S.today[d][k]||0)+(n||1);save()}
+
+/* ==================== 工具 ==================== */
+const $=s=>document.querySelector(s);
+const mask=$('#mask'),modal=$('#modal'),toastEl=$('#toast');
+let toastTimer;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1600)}
+function speak(text){try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.82;window.speechSynthesis.speak(u)}catch(e){toast('当前环境不支持语音朗读')}}
+function openModal(title,html){modal.innerHTML='<div class="mhead"><h2>'+title+'</h2><button class="close" onclick="closeModal()">×</button></div><div class="mbody">'+html+'</div>';mask.classList.add('show')}
+function closeModal(){mask.classList.remove('show');stopGame()}
+function confirmBox(title,msg,onYes){const b=$('#confirmBox');b.innerHTML='<div class="mhead"><h2>'+title+'</h2></div><div class="mbody"><p style="font-size:15px;line-height:1.7">'+msg+'</p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="document.getElementById(\'confirmMask\').classList.remove(\'show\')">取消</button><button class="btn red" id="cYes">确定</button></div></div>';$('#confirmMask').classList.add('show');$('#cYes').onclick=()=>{$('#confirmMask').classList.remove('show');onYes()}}
+function reward(c,g){S.coin+=c;S.gem+=g||0;save();syncUI();toast('答对啦！ +'+c+' 金币'+(g?' +'+g+' 钻石':''))}
+function addExp(n){S.petExp+=n;const before=S.petLv;let lv=1;for(const p of PETS)if(S.petExp>=p.need)lv=p.lv;if(lv>before){S.petLv=lv;toast('🎉 '+petInfo().name+' 升级到 Lv.'+lv+'！')}save();syncUI()}
+function petInfo(){let p=PETS[0];for(const x of PETS)if(S.petLv>=x.lv)p=x;return p}
+function syncUI(){$('#uiCoin').textContent=S.coin;$('#uiGem').textContent=S.gem;$('#uiPet').textContent=petInfo().name;$('#uiLv').textContent=S.petLv}
+function navOn(k){document.querySelectorAll('.dock button').forEach(b=>b.classList.toggle('on',b.dataset.nav===k))}
+
+/* ==================== 等距海岛渲染 ==================== */
+const cv=$('#game'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,OX=0,OY=0,TW=72,TH=36;
+const N=12;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);TW=Math.min(76,Math.max(52,W/13));TH=TW/2;OX=W/2;OY=H*0.30;layout()}
+window.addEventListener('resize',resize);
+function iso(gx,gy){return{x:OX+(gx-gy)*TW/2,y:OY+(gx+gy)*TH/2}}
+function unIso(sx,sy){const a=(sx-OX)/(TW/2),b=(sy-OY)/(TH/2);return{gx:(a+b)/2,gy:(b-a)/2}}
+const PLACES=[
+ {id:'study',gx:2.4,gy:2.4,em:'📚',name:'学习岛',color:'#ffd166'},
+ {id:'pet',gx:9.2,gy:2.4,em:'🐾',name:'宠物屋',color:'#ff9f9f'},
+ {id:'games',gx:2.4,gy:9.2,em:'🎪',name:'游乐场',color:'#b39bff'},
+ {id:'home',gx:9.2,gy:9.2,em:'🏠',name:'我的家园',color:'#8ce0b0'}
+];
+let kid={gx:5.8,gy:6.2,tx:5.8,ty:6.2,moving:false,dir:1};
+let trail=[];
+let targetPlace=null;
+let clouds=[];
+function layout(){clouds=[[W*.15,H*.14,1.1],[W*.72,H*.1,.8],[W*.45,H*.2,.6]]}
+
+function diamondPath(cx,cy,rx,ry){ctx.beginPath();ctx.moveTo(cx,cy-ry);ctx.lineTo(cx+rx,cy);ctx.lineTo(cx,cy+ry);ctx.lineTo(cx-rx,cy);ctx.closePath()}
+function drawSea(t){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fd3ff');g.addColorStop(1,'#37a7e0');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(W*.84,H*.16,42,0,7);ctx.fill();
+  clouds.forEach((c,i)=>{ctx.fillStyle='rgba(255,255,255,.85)';const x=c[0]+Math.sin(t/1400+i)*14,y=c[1],s=c[2];ctx.beginPath();ctx.ellipse(x,y,38*s,15*s,0,0,7);ctx.ellipse(x+26*s,y-8*s,28*s,18*s,0,0,7);ctx.ellipse(x-28*s,y+2*s,24*s,13*s,0,0,7);ctx.fill()});
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
+  for(let r=0;r<5;r++){const yy=OY+N*TH/2+30+r*26+Math.sin(t/600+r)*3;ctx.beginPath();for(let x=-20;x<W+20;x+=8){const y=yy+Math.sin(x/40+t/500+r)*4;x===-20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}
+}
+function drawIsland(){
+  const top=iso(0,0),right=iso(N,0),bottom=iso(N,N),left=iso(0,N);
+  const cx=(top.x+bottom.x)/2,cy=(top.y+bottom.y)/2,rx=(right.x-left.x)/2,ry=(bottom.y-top.y)/2;
+  ctx.fillStyle='rgba(20,60,90,.15)';diamondPath(cx,cy+18,rx+10,ry+10);ctx.fill();
+  ctx.fillStyle='#e6c27a';diamondPath(cx,cy+16,rx+8,ry+8);ctx.fill();
+  ctx.fillStyle='#f6dea0';diamondPath(cx,cy+10,rx+5,ry+5);ctx.fill();
+  ctx.fillStyle='#7ed957';diamondPath(cx,cy,rx,ry);ctx.fill();
+  ctx.fillStyle='#72cd4d';
+  for(let i=0;i<10;i++){const gx=i+1,gy=N-1;const p=iso(gx,gy);ctx.beginPath();ctx.ellipse(p.x,p.y+3,TW*.5,TH*.5,0,0,7);ctx.fill()}
+  const deco=[[1,5,'🌳'],[5,1,'🌳'],[10,6,'🌳'],[6,10,'🌳'],[4,4,'🌸'],[7,7,'🌸'],[8,5,'🌷'],[3,8,'🌻'],[10,10,'🌿'],[1,10,'🌿'],[6,3,'🍀'],[4,10,'🌼']];
+  deco.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+  deco.forEach(d=>{const p=iso(d[0],d[1]);ctx.font=TW*.55+'px serif';ctx.textAlign='center';ctx.fillText(d[2],p.x,p.y+4)});
+}
+function drawBuilding(pl){
+  const p=iso(pl.gx,pl.gy),s=TW/72;
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(p.x,p.y+6,26*s,11*s,0,0,7);ctx.fill();
+  ctx.fillStyle=pl.color;ctx.fillRect(p.x-22*s,p.y-30*s,44*s,30*s);
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(p.x+8*s,p.y-30*s,14*s,30*s);
+  ctx.beginPath();ctx.moveTo(p.x-28*s,p.y-30*s);ctx.lineTo(p.x,p.y-50*s);ctx.lineTo(p.x+28*s,p.y-30*s);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='rgba(0,0,0,.08)';ctx.lineWidth=2;ctx.stroke();
+  ctx.font=Math.round(26*s)+'px serif';ctx.textAlign='center';ctx.fillText(pl.em,p.x,p.y-4*s);
+  ctx.font='bold '+Math.round(13*s)+'px sans-serif';ctx.fillStyle='#33415c';ctx.fillText(pl.name,p.x,p.y+24*s);
+}
+function drawKid(x,y,s){
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(x,y+3,15*s,6*s,0,0,7);ctx.fill();
+  ctx.fillStyle='#3b5b8c';ctx.fillRect(x-9*s,y-22*s,7*s,22*s);ctx.fillRect(x+2*s,y-22*s,7*s,22*s);
+  ctx.fillStyle='#fff';ctx.fillRect(x-13*s,y-52*s,26*s,31*s);
+  ctx.fillStyle='#4d7fc1';ctx.fillRect(x-10*s,y-52*s,4*s,28*s);ctx.fillRect(x+6*s,y-52*s,4*s,28*s);
+  ctx.fillStyle='#ff4d4f';ctx.beginPath();ctx.moveTo(x-8*s,y-50*s);ctx.lineTo(x+8*s,y-50*s);ctx.lineTo(x,y-33*s);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffd9b3';ctx.beginPath();ctx.arc(x,y-62*s,12*s,0,7);ctx.fill();
+  ctx.fillStyle='#3a3226';ctx.beginPath();ctx.arc(x,y-66*s,12*s,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.ellipse(x,y-74*s,14*s,6*s,0,0,7);ctx.fill();ctx.fillRect(x-17*s,y-76*s,34*s,3*s);
+  ctx.fillStyle='#333';ctx.beginPath();ctx.arc(x-4*s,y-62*s,1.6*s,0,7);ctx.arc(x+4*s,y-62*s,1.6*s,0,7);ctx.fill();
+  ctx.fillStyle='#ff8a8a';ctx.beginPath();ctx.arc(x-7*s,y-58*s,2*s,0,7);ctx.arc(x+7*s,y-58*s,2*s,0,7);ctx.fill();
+}
+function drawPet(x,y,s){
+  ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(x,y+2,11*s,5*s,0,0,7);ctx.fill();
+  const p=petInfo();ctx.font=Math.round(30*s)+'px serif';ctx.textAlign='center';ctx.fillText(p.em,x,y-2*s);
+  const sk=SKINS[S.skin];if(sk.em&&S.skin>0)ctx.font=Math.round(16*s)+'px serif',ctx.fillText(sk.em,x+13*s,y-24*s);
+}
+function render(t){
+  drawSea(t);drawIsland();
+  PLACES.forEach(drawBuilding);
+  if(kid.moving){const dx=kid.tx-kid.gx,dy=kid.ty-kid.gy,d=Math.hypot(dx,dy);const sp=.055*(d>1?1.6:1);if(d<.05){kid.gx=kid.tx;kid.gy=kid.ty;kid.moving=false;if(targetPlace){const id=targetPlace;targetPlace=null;navigate(id)}}else{kid.gx+=dx/d*Math.min(d,sp);kid.gy+=dy/d*Math.min(d,sp);kid.dir=dx<0?-1:1}}
+  trail.unshift({gx:kid.gx,gy:kid.gy});if(trail.length>26)trail.pop();
+  const pp=trail[Math.min(16,trail.length-1)];const pf=iso(pp.gx,pp.gy);const kp=iso(kid.gx,kid.gy);
+  if(pf.y<kp.y){drawPet(pf.x,pf.y,TW/72);drawKid(kp.x,kp.y,TW/72)}else{drawKid(kp.x,kp.y,TW/72);drawPet(pf.x,pf.y,TW/72)}
+  requestAnimationFrame(render);
+}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),g=unIso(e.clientX-r.left,e.clientY-r.top);
+  let hit=null,best=1.5;PLACES.forEach(p=>{const d=Math.hypot(g.gx-p.gx,g.gy-p.gy);if(d<best){best=d;hit=p}});
+  if(hit)moveTo(hit.gx,hit.gy,hit.id);else moveTo(g.gx,g.gy,null)});
+
+/* ==================== 导航 ==================== */
+function navigate(k){navOn(k);({study:openStudy,pet:openPet,games:openGames,home:openHome})[k]()}
+function moveTo(gx,gy,place){gx=Math.max(.2,Math.min(N-.2,gx));gy=Math.max(.2,Math.min(N-.2,gy));kid.tx=gx;kid.ty=gy;kid.moving=true;targetPlace=place||null}
+
+/* ==================== 学习系统 ==================== */
+function openStudy(){
+  const cards=UNITS.map(u=>{const learned=S.learned[u.id]?Object.keys(S.learned[u.id]).length:0;return`<div class="card" onclick="openUnit(${u.id})"><span class="big">${u.em}</span>${u.name}<small>已学 ${learned}/${u.words.length} 词</small><div class="bar"><i style="width:${learned/u.words.length*100}%"></i></div></div>`}).join('');
+  openModal('📚 学习岛 · 选择单元',`<p class="sub">人教版 PEP 三年级上册 · 四种玩法任你选</p><div class="grid g2">${cards}</div>`);navOn('study')
+}
+function openUnit(id){
+  const u=UNITS.find(x=>x.id===id);
+  openModal(u.em+' '+u.name,`<p class="sub">共 ${u.words.length} 个单词 · 选一种玩法开始吧</p><div class="grid g2">
+   <div class="card" onclick="startQuiz(${id},'pic')"><span class="big">🖼️</span>看图选词<small>看图片，选英文</small></div>
+   <div class="card" onclick="startQuiz(${id},'sound')"><span class="big">🔊</span>听音选图<small>听发音，选图片</small></div>
+   <div class="card" onclick="startQuiz(${id},'spell')"><span class="big">✍️</span>单词拼写<small>把字母排正确</small></div>
+   <div class="card" onclick="startDialog()"><span class="big">💬</span>情景对话<small>日常英语对话</small></div>
+  </div><div class="row" style="margin-top:14px"><button class="btn ghost" onclick="openStudy()">← 返回单元</button></div>`)
+}
+let quiz=null;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startQuiz(uid,mode){quiz={uid,mode,list:shuffle(UNITS.find(u=>u.id===uid).words),i:0,score:0};showQuestion()}
+function showQuestion(){
+  if(!quiz)return;
+  if(quiz.i>=quiz.list.length){const c=quiz.score*5,g=quiz.score>=6?1:0;S.coin+=c;S.gem+=g;save();syncUI();
+    openModal('🎉 完成挑战',`<div class="center"><div style="font-size:64px">${quiz.score>=6?'🏆':'🌟'}</div><h2>答对 ${quiz.score} / ${quiz.list.length}</h2><p class="sub">获得 ${c} 金币${g?' 和 '+g+' 钻石':''}</p><div class="row" style="justify-content:center"><button class="btn gold" onclick="startQuiz(${quiz.uid},'${quiz.mode}')">再来一次</button><button class="btn ghost" onclick="openUnit(${quiz.uid})">返回</button></div></div>`);quiz=null;return}
+  const [en,cn,em]=quiz.list[quiz.i];const others=shuffle(UNITS.find(u=>u.id===quiz.uid).words.filter(w=>w[0]!==en)).slice(0,3);
+  if(quiz.mode==='pic'||quiz.mode==='sound'){
+    const isSound=quiz.mode==='sound';
+    const q=isSound?`<div class="wordcard"><div class="em" style="font-size:56px">🔊</div><div class="cn">点击喇叭听单词</div><button class="btn" style="margin-top:10px" onclick="speak('${en}')">播放发音</button></div>`
+      :`<div class="wordcard"><div class="em">${em}</div><div class="cn">这个图片是什么？</div></div>`;
+    const opts=shuffle([[en,em],...others.map(w=>[w[0],w[2]])]);
+    openModal(`第 ${quiz.i+1}/${quiz.list.length} 题 · ${isSound?'听音选图':'看图选词'}`,q+`<p class="sub" style="margin-top:14px">选择正确答案</p><div class="grid g4">${opts.map(o=>`<div class="opt" onclick="answer(this,${o[0]===en},'${en.replace(/'/g,"\\'")}','${em}')">${o[1]}</div>`).join('')}</div>`);
+    if(isSound)setTimeout(()=>speak(en),250);
+  }else{
+    const letters=shuffle(en.replace(/\s/g,'').split(''));
+    openModal(`第 ${quiz.i+1}/${quiz.list.length} 题 · 单词拼写`,`<div class="wordcard"><div class="em">${em}</div><div class="cn">${cn}</div></div><p class="sub" style="margin-top:12px">点击字母，拼出单词</p>
+      <div class="scrabble" id="slots">${en.replace(/\s/g,'').split('').map(()=>'<div class="slot" onclick="unpick(this)"></div>').join('')}</div>
+      <div class="scrabble" id="tiles">${letters.map(l=>`<div class="tile" data-l="${l}" onclick="pick(this)">${l}</div>`).join('')}</div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost" onclick="clearSlots()">清空</button><button class="btn green" onclick="checkSpell('${en.replace(/'/g,"\\'")}','${em}')">提交答案</button></div>`)
+  }
+}
+function answer(el,ok,en,em){if(el.classList.contains('right')||el.classList.contains('wrong'))return;
+  if(ok){el.classList.add('right');quiz.score++;S.correct++;if(!S.learned[quiz.uid])S.learned[quiz.uid]={};S.learned[quiz.uid][en]=1;logToday('w');logToday('q');save();speak(en)}else{el.classList.add('wrong');S.wrong++;el.classList.add('shake');toast('正确答案：'+en+' '+em)}
+  syncUI();setTimeout(()=>{quiz.i++;showQuestion()},ok?700:1100)
+}
+function pick(el){if(el.classList.contains('sel'))return;const slot=[...document.querySelectorAll('#slots .slot')].find(s=>!s.dataset.l);if(!slot)return;el.classList.add('sel');slot.dataset.l=el.dataset.l;slot.classList.add('f');slot.textContent=el.dataset.l}
+function unpick(el){if(!el.dataset.l)return;const tile=[...document.querySelectorAll('#tiles .tile')].find(t=>t.dataset.l===el.dataset.l&&t.classList.contains('sel'));if(tile)tile.classList.remove('sel');delete el.dataset.l;el.classList.remove('f');el.textContent=''}
+function clearSlots(){document.querySelectorAll('#slots .slot').forEach(s=>{delete s.dataset.l;s.classList.remove('f');s.textContent=''});document.querySelectorAll('#tiles .tile').forEach(t=>t.classList.remove('sel'))}
+function checkSpell(target,em){const got=[...document.querySelectorAll('#slots .slot')].map(s=>s.dataset.l||'').join('');const want=target.replace(/\s/g,'');
+  if(got===want){S.correct++;if(!S.learned[quiz.uid])S.learned[quiz.uid]={};S.learned[quiz.uid][want]=1;logToday('w');logToday('q');quiz.score++;save();speak(target);toast('拼写正确！');document.querySelectorAll('#slots .slot').forEach(s=>s.classList.add('right'));setTimeout(()=>{quiz.i++;showQuestion()},800)}
+  else{S.wrong++;save();document.querySelectorAll('#slots .slot').forEach(s=>s.classList.add('shake'));toast('再想想～ 正确拼写：'+want)}syncUI()}
+function startDialog(){let i=0,right=0;const step=()=>{if(i>=DIALOG.length){S.coin+=right*6;S.correct+=right;save();syncUI();openModal('🎉 对话完成',`<div class="center"><div style="font-size:60px">💬</div><h2>答对 ${right}/${DIALOG.length}</h2><p class="sub">获得 ${right*6} 金币</p><button class="btn gold" onclick="openUnit(1)">继续学习</button></div>`);return}
+  const d=DIALOG[i];openModal(`情景对话 ${i+1}/${DIALOG.length}`,`<div class="wordcard"><div style="font-size:44px">🧒</div><div class="en" style="font-size:22px">${d.q}</div><div class="cn">${d.cn}</div><button class="btn" style="margin-top:10px" onclick="speak('${d.q.replace(/'/g,"\\'")}')">🔊 听一听</button></div>
+   <p class="sub" style="margin-top:14px">选择合适的回答</p><div class="grid">${d.opts.map((o,k)=>`<div class="opt" onclick="dlgAns(this,${k===d.a},${i},${k===d.a?right+1:right})">${o}</div>`).join('')}</div>`)};
+  window.dlgAns=(el,ok,idx,r)=>{if(el.classList.contains('right')||el.classList.contains('wrong'))return;el.classList.add(ok?'right':'wrong');if(!ok)toast('再想想哦');right=r;setTimeout(()=>{i++;step()},ok?700:900)};step()}
+
+/* ==================== 宠物系统 ==================== */
+function openPet(){
+  const p=petInfo(),sk=SKINS[S.skin];const next=PETS.find(x=>x.need>S.petExp);
+  openModal('🐾 宠物小跟班',`<div class="center"><div style="font-size:80px">${p.em}</div><h2 style="margin:4px 0">${p.name} · Lv.${S.petLv}</h2><span class="tag">${p.title}</span><span class="tag">${sk.em} ${sk.name}</span></div>
+   <p class="sub" style="margin-top:14px">成长值 ${S.petExp}${next?' / '+next.need:' · 已满级'}</p><div class="bar"><i style="width:${next?Math.min(100,S.petExp/next.need*100):100}%"></i></div>
+   <div class="row" style="margin-top:16px"><button class="btn gold" onclick="feedPet()">🍖 喂食 +10经验（20金币）</button><button class="btn" onclick="openShop()">🛍️ 装扮商城</button><button class="btn ghost" onclick="openPreview()">🔮 进化预览</button></div>
+   <p class="mini" style="margin-top:14px">答对题目也能获得成长值哦～ 当前金币 ${S.coin}</p>`);navOn('pet')
+}
+function feedPet(){if(S.coin<20){toast('金币不够啦，去学习赚金币吧～');return}S.coin-=20;addExp(10);save();syncUI();openPet()}
+function openPreview(){openModal('🔮 进化预览',`<p class="sub">看到后面的样子，才有动力升级呀～</p><div class="grid g3">${PETS.map(p=>`<div class="card ${S.petLv>=p.lv?'':'lock'}" onclick="toast('继续答题升级到 Lv.${p.lv} 就能解锁啦')"><span class="big">${p.em}</span>${p.name}<small>Lv.${p.lv} · ${p.title}${S.petLv>=p.lv?' ✓':''}</small></div>`).join('')}</div><button class="btn ghost" style="margin-top:14px" onclick="openPet()">← 返回</button>`)}
+function openShop(){openModal('🛍️ 装扮商城',`<p class="sub">用金币给 ${petInfo().name} 买新装扮</p><div class="grid g3">${SKINS.map(s=>`<div class="card ${S.owned.includes(s.id)?'':'lock'}" onclick="buySkin(${s.id})"><span class="big">${s.em}</span>${s.name}<small>${S.owned.includes(s.id)?(S.skin===s.id?'使用中 ✓':'点击穿戴'):s.cost+' 金币'}</small></div>`).join('')}</div><p class="mini" style="margin-top:12px">你有 ${S.coin} 金币</p>`)}
+function buySkin(id){const s=SKINS[id];if(S.owned.includes(id)){S.skin=id;save();toast('已换装 '+s.name);openShop();return}if(S.coin<s.cost){toast('金币不够啦');return}S.coin-=s.cost;S.owned.push(id);S.skin=id;save();syncUI();toast('购买成功！');openShop()}
+
+/* ==================== 游乐场 ==================== */
+function openGames(){openModal('🎪 游乐场',`<p class="sub">用答题赚来的金币和好心情玩游戏吧</p><div class="grid g2">${GAMES.map(g=>`<div class="card" onclick="playGame('${g.id}')"><span class="big">${g.em}</span>${g.name}<small>${g.desc}</small></div>`).join('')}</div><p class="mini" style="margin-top:12px">玩游戏不计入学习积分，快乐就好～</p>`);navOn('games')}
+let gameTimer=null;
+function stopGame(){if(gameTimer){clearInterval(gameTimer);gameTimer=null}}
+function playGame(id){({fish:fishGame,gobang:gobangGame,ludo:ludoGame,memory:memoryGame})[id]()}
+function earn(c,label){S.coin+=c;logToday('g');S.games++;save();syncUI();toast(label+' +'+c+' 金币')}
+function fishGame(){let caught=0,time=30;
+  openModal('🎣 出海钓鱼',`<p class="sub">鱼咬钩时（变红）点击收竿！${time} 秒内钓到越多金币越多</p><div class="fisharea" id="fisharea"><div class="wave"></div></div><p class="center" id="fishInfo" style="font-weight:800;margin-top:10px">准备好～</p>`);
+  const area=$('#fisharea');let biting=false,cur=null;
+  const spawn=()=>{cur=document.createElement('div');cur.className='fish';cur.textContent='🐟';cur.style.left=(10+Math.random()*75)+'%';cur.style.top=(20+Math.random()*55)+'%';cur.style.transform='scaleX('+(Math.random()>.5?1:-1)+')';area.appendChild(cur);biting=false;setTimeout(()=>{if(cur&&cur.isConnected){biting=true;cur.textContent='🔴';cur.style.transform='scale(1.25)'}},900+Math.random()*1800)};
+  spawn();
+  area.onclick=e=>{e.stopPropagation();if(!cur)return;if(biting){caught++;earn(3,'钓到啦！');cur.remove();cur=null;setTimeout(()=>{if(time>0)spawn()},400)}else{cur.style.transform='scale(.8)'}};
+  gameTimer=setInterval(()=>{time--;$('#fishInfo')&&($('#fishInfo').textContent='⏱ '+time+' 秒 · 已钓 '+caught+' 条');if(time<=0){stopGame();if(cur)cur.remove();openModal('🎣 钓鱼结束',`<div class="center"><div style="font-size:60px">🐠</div><h2>钓到 ${caught} 条鱼</h2><p class="sub">获得 ${caught*3} 金币</p><button class="btn gold" onclick="fishGame()">再钓一次</button></div>`)}},1000)
+}
+function gobangGame(){let board=Array(25).fill(0),player=1,over=false;
+  const render=()=>{const b=$('#gboard');if(!b)return;b.innerHTML=board.map((v,i)=>`<div class="cell ${v===1?'x':v===2?'o':''}" onclick="gmove(${i})">${v===1?'✕':v===2?'●':''}</div>`).join('')};
+  openModal('⚫ 五子棋',`<p class="sub">你执 ✕ 先手，连成五子获胜！</p><div class="board" id="gboard"></div><p class="center" id="gmsg" style="font-weight:800;margin-top:10px">轮到你了</p>`);render();
+  const win=(b,p)=>{const D=[[1,0],[0,1],[1,1],[1,-1]];for(let i=0;i<25;i++){if(b[i]!==p)continue;const x=i%5,y=(i/5)|0;for(const[dx,dy]of D){let n=0;for(let k=-4;k<=4;k++){const nx=x+dx*k,ny=y+dy*k;if(nx>=0&&nx<5&&ny>=0&&ny<5&&b[ny*5+nx]===p)n++}if(n>=5)return true}}return false};
+  const ai=()=>{let best=-1,score=-1;for(let i=0;i<25;i++){if(board[i])continue;board[i]=2;let s=0;for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){let n=0;for(let k=-4;k<=4;k++){const nx=i%5+dx*k,ny=((i/5)|0)+dy*k;if(nx>=0&&nx<5&&ny>=0&&ny<5&&board[ny*5+nx]===2)n++}s+=n*n}board[i]=0;if(s>score){score=s;best=i}}if(best>=0){board[best]=2;if(win(board,2)){over=true;$('#gmsg').textContent='电脑赢了，再来一局！';earn(2,'安慰奖')}else $('#gmsg').textContent='轮到你了';render()}};
+  window.gmove=i=>{if(over||board[i])return;board[i]=1;if(win(board,1)){over=true;$('#gmsg').textContent='🎉 你赢了！';render();earn(15,'五子棋胜利');return}render();$('#gmsg').textContent='电脑思考中…';setTimeout(ai,350)}
+}
+function ludoGame(){let pos=0,cp=0,over=false;
+  openModal('🎲 飞行棋',`<p class="sub">掷骰子，先到终点（第 12 格）者获胜</p><div class="center" style="font-size:44px;margin:6px" id="dice">🎲</div><div class="ludo" id="ludo"></div><p class="center" id="lmsg" style="font-weight:800;margin-top:10px">点击掷骰子</p><button class="btn gold" style="margin-top:8px" onclick="roll()">掷骰子</button>`);
+  const draw=()=>{const cells=[];for(let i=0;i<36;i++){const path=[10,11,12,13,14,23,32,31,30,29,28,19,26,25,24,15,6,7,8,9,18,27,34,35,22,21,20,17,16,33];let c='';if(path.indexOf(i)===pos)c='s';if(path.indexOf(i)===cp)c='e';if(i<8)c='g';if(i>=28)c='h';cells.push(`<div class="lc ${c}">${c==='s'?'🚗':c==='e'?'🏎️':''}</div>`)}const b=$('#ludo');if(b)b.innerHTML=cells.join('')};draw();
+  window.roll=()=>{if(over)return;const d=1+Math.floor(Math.random()*6);$('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][d];pos=Math.min(12,pos+d);$('#lmsg').textContent='你掷出 '+d+'，前进到 '+pos;draw();if(pos>=12){over=true;earn(20,'飞行棋冠军');$('#lmsg').textContent='🎉 你到终点啦！';return}setTimeout(()=>{const cd=1+Math.floor(Math.random()*6);cp=Math.min(12,cp+cd);$('#lmsg').textContent='电脑掷出 '+cd;$('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][cd];draw();if(cp>=12){over=true;earn(3,'再接再厉');$('#lmsg').textContent='电脑到终点啦'}},600)}
+}
+function memoryGame(){const pool=shuffle(UNITS.flatMap(u=>u.words)).slice(0,8);const cards=shuffle([...pool.map(w=>({k:w[0],v:w[2]})),...pool.map(w=>({k:w[0],v:w[0]}))]);let open=[],done=new Set(),locked=false;
+  openModal('🃏 单词翻翻乐',`<p class="sub">翻开卡片，找出单词和图片的配对</p><div class="mem" id="mem">${cards.map((c,i)=>`<div class="mcell" data-i="${i}" onclick="mflip(${i})">?</div>`).join('')}</div><p class="center" id="mmsg" style="font-weight:800;margin-top:10px">开始翻吧！</p>`);
+  window.mflip=i=>{
+    if(locked||done.has(i))return;
+    const el=document.querySelector(`.mcell[data-i="${i}"]`);
+    if(el.classList.contains('open'))return;
+    const c=cards[i];el.classList.add('open');el.textContent=c.v;open.push(i);
+    if(open.length===2){
+      locked=true;const [a,b]=open;
+      if(cards[a].k===cards[b].k){
+        done.add(a);done.add(b);
+        setTimeout(()=>{[a,b].forEach(j=>document.querySelector(`.mcell[data-i="${j}"]`).classList.add('done'));open=[];locked=false;if(done.size===16){earn(25,'全部配对成功');$('#mmsg').textContent='🎉 太棒了！'}},400);
+      }else{
+        setTimeout(()=>{[a,b].forEach(j=>{const e=document.querySelector(`.mcell[data-i="${j}"]`);e.classList.remove('open');e.textContent='?'});open=[];locked=false},800);
+      }
+    }
+  };
+  gameTimer=setInterval(()=>{if(done.size===16)stopGame()},1000)
+}
+
+/* ==================== 家园 / 家长 / 设置 ==================== */
+function openHome(){openModal('🏠 我的家园',`<p class="sub">用金币布置你的小岛</p><div class="grid g3">
+  <div class="card" onclick="toast('小花园已摆放 🌷')"><span class="big">🌷</span>小花园<small>30 金币</small></div>
+  <div class="card" onclick="toast('小池塘已摆放 🦆')"><span class="big">🦆</span>小池塘<small>50 金币</small></div>
+  <div class="card" onclick="toast('大风车已摆放 🎡')"><span class="big">🎡</span>大风车<small>100 金币</small></div>
+</div><p class="mini" style="margin-top:12px">家园装扮即将支持永久保存到岛上，敬请期待～</p>`);navOn('home')}
+function openParent(){const days=Object.keys(S.today).sort().slice(-7).reverse();const t=S.today[todayStr()]||{};const right=S.correct+S.wrong;
+  openModal('👨‍👩‍👧 家长中心',`<p class="sub">学习数据仅供家长查看，孩子不会看到</p>
+  <div class="grid g3"><div class="card"><span class="big">${t.w||0}</span>今日新词<small>个</small></div><div class="card"><span class="big">${t.q||0}</span>今日答题<small>道</small></div><div class="card"><span class="big">${Math.floor(S.totalSec/60)}</span>累计时长<small>分钟</small></div></div>
+  <div style="margin-top:16px"><h3 style="margin:0 0 6px;font-size:15px">📊 学习概览</h3>
+   <div class="stat"><span>累计答对</span><b>${S.correct} 题</b></div><div class="stat"><span>累计答错</span><b>${S.wrong} 题</b></div>
+   <div class="stat"><span>正确率</span><b>${right?Math.round(S.correct/right*100):0}%</b></div>
+   <div class="stat"><span>掌握单词</span><b>${Object.values(S.learned).reduce((n,u)=>n+Object.keys(u).length,0)} 个</b></div>
+   <div class="stat"><span>游戏次数</span><b>${S.games} 次</b></div></div>
+  <div style="margin-top:14px"><h3 style="margin:0 0 6px;font-size:15px">📅 最近 7 天</h3>${days.length?days.map(d=>`<div class="stat"><span>${d}</span><b>单词 ${S.today[d].w||0} · 答题 ${S.today[d].q||0}</b></div>`).join(''):'<p class="mini">暂无记录</p>'}</div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" onclick="openSettings()">⚙️ 设置</button></div>`)
+}
+function openSettings(){openModal('⚙️ 设置',`<div class="row"><button class="btn ghost" onclick="S.coin+=100;save();syncUI();toast('调试：+100 金币')">🎁 领取每日奖励</button></div>
+  <p class="sub" style="margin-top:16px">数据保存在本机浏览器中，清除浏览器数据会重置进度。</p>
+  <button class="btn red" onclick="confirmBox('重置进度','确定要清空所有学习进度、金币和宠物吗？此操作不可恢复。',()=>{localStorage.removeItem(KEY);location.reload()})">🗑️ 重置全部进度</button>`)}
+
+/* ==================== 启动 ==================== */
+resize();syncUI();requestAnimationFrame(render);
+setInterval(()=>{S.totalSec++;if(S.totalSec%10===0){const d=todayStr();if(!S.today[d])S.today[d]={w:0,q:0,g:0,sec:0};S.today[d].sec=(S.today[d].sec||0)+10;save()}},1000);
+</script>
+</body>
+</html>
