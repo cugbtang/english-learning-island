@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我用 AI 复刻了一个 3D 英语学习岛：从公众号文章到上线全过程</title>
+<style>
+:root{--ink:#2b3445;--sub:#6b7a90;--blue:#2f6fd0;--blue2:#5ac8fa;--gold:#ffb703;--bg:#f7f9fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);line-height:1.9;font-size:16px}
+.article{max-width:720px;margin:0 auto;background:#fff;padding:36px 24px 60px;box-shadow:0 2px 24px rgba(40,70,110,.08)}
+h1{font-size:27px;line-height:1.45;margin:0 0 8px;letter-spacing:.3px}
+.meta{color:var(--sub);font-size:13px;margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid #eef2f7}
+h2{font-size:21px;margin:38px 0 14px;padding-left:12px;border-left:4px solid var(--blue)}
+h3{font-size:17px;margin:26px 0 10px;color:var(--blue)}
+p{margin:12px 0}
+.lead{font-size:17px;color:#3f4d63;background:linear-gradient(135deg,#fff8e6,#fffdf6);border:1px solid #ffe6a8;border-radius:12px;padding:16px 18px;margin:22px 0}
+img{width:100%;border-radius:12px;display:block;margin:14px 0 6px;border:1px solid #eef2f7}
+.cap{font-size:12px;color:#9aa8bd;text-align:center;margin:0 0 22px}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
+th,td{border:1px solid #e2e8f1;padding:10px 12px;text-align:left;vertical-align:top}
+th{background:#f2f7ff;color:#2f6fd0;font-weight:800}
+code{background:#f2f5fa;border-radius:5px;padding:2px 6px;font-size:13px;color:#c0392b;font-family:Consolas,Monaco,monospace}
+pre{background:#1e2a3a;color:#d8e6f5;border-radius:12px;padding:16px 18px;overflow:auto;font-size:13px;line-height:1.7;font-family:Consolas,Monaco,monospace}
+pre code{background:none;color:inherit;padding:0}
+ul,ol{padding-left:24px}
+li{margin:7px 0}
+.box{background:#f4f9ff;border:1px solid #d7e8ff;border-radius:12px;padding:16px 20px;margin:20px 0}
+.box.green{background:#f2fbf5;border-color:#c9ecd4}
+.box.warn{background:#fff8f0;border-color:#ffe0b8}
+.links{background:linear-gradient(135deg,#2f6fd0,#5ac8fa);color:#fff;border-radius:16px;padding:22px 24px;margin:24px 0}
+.links a{color:#fff;font-weight:800;word-break:break-all}
+.links .lbl{font-size:12px;opacity:.85;letter-spacing:1px;text-transform:uppercase}
+.links .row{margin:14px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.two{grid-template-columns:1fr}.article{padding:24px 16px}h1{font-size:23px}}
+footer{text-align:center;color:#9aa8bd;font-size:12px;margin-top:44px;padding-top:20px;border-top:1px solid #eef2f7}
+</style>
+</head>
+<body>
+<article class="article">
+
+<h1>我用 AI 复刻了一个 3D 英语学习岛：从公众号文章到上线全过程</h1>
+<div class="meta">实战复盘 · 从需求还原到真 3D 渲染、单文件交付与公网发布 · 全文约 3000 字</div>
+
+<div class="lead">
+前几天刷到一篇公众号文章——《用 GPT-6.3 Astra 做了个 3D 英语学习岛，孩子玩得不亦乐乎》。作者全程没写一行代码，靠对话做出了一个包含海岛探索、宠物养成、英语学习、小游戏、家长管理的完整儿童游戏。文章截图看着确实漂亮。<br><br>
+我的兴趣不是「AI 能不能做游戏」这个结论，而是<strong>它背后那套可复刻的工程路径</strong>：如果只有文字描述、没有源码，我能不能把它重新实现一遍，并且做成能直接给孩子玩、能发到公网的东西？这篇文章就是这次复刻的完整记录。
+</div>
+
+<img src="screenshots/01-3d-main.png" alt="3D 英语学习岛主界面">
+<p class="cap">复刻成品：Three.js 真 3D 海岛（主界面）</p>
+
+<h2>一、先把需求从软文里"抠"出来</h2>
+
+<p>公众号文章本质是营销软文，通篇是"我跟 GPT 说……它给了我……"的叙事，没有一行代码、没有一张架构图。所以第一步不是动手写，而是把散落在叙事里的功能点抽出来，形成一张可执行的需求清单。</p>
+
+<p>我把文章从头到尾拆了一遍，得到这样的核心闭环：</p>
+
+<div class="box">
+<strong>探索海岛 → 答题学英语 → 赚积分和碎片 → 升级宠物 / 买装扮 → 玩小游戏 → 家长查看数据</strong>
+<p style="margin:8px 0 0;font-size:14px;color:#6b7a90">这个闭环就是游戏的"多巴胺引擎"：学习是动力来源，积分是通用货币，宠物和小游戏是消费出口，家长中心是给付费方（家长）看的 dashboard。</p>
+</div>
+
+<p>再往下拆功能模块：</p>
+
+<table>
+<tr><th>模块</th><th>文章里的描述</th><th>落地要点</th></tr>
+<tr><td>海岛探索</td><td>3D 岛、人物走动、宠物跟随</td><td>角色移动、点击导航、宠物跟随、场景装饰</td></tr>
+<tr><td>英语学习</td><td>人教版三年级上册、看图选词/听音选图/拼写/情景对话</td><td>词库数据、四种题型、语音朗读、答对给积分</td></tr>
+<tr><td>宠物养成</td><td>碎片积分升级、不同级数宠物预览、装扮商城</td><td>经验/等级体系、进化形态、皮肤购买与穿戴</td></tr>
+<tr><td>游乐场</td><td>钓鱼、五子棋、象棋、飞行棋、拼图</td><td>小游戏独立封装，不耦合主游戏</td></tr>
+<tr><td>家长中心</td><td>看今天学了多少单词、玩了多久</td><td>学习数据统计、正确率、近 7 天记录</td></tr>
+</table>
+
+<p>这里有个关键判断：<strong>文章里反复强调"3D"，但功能清单才是骨架，3D 只是表现层</strong>。所以我的策略是——先把功能骨架和表现层解耦，这样后面想在 2D / 3D 之间切换，只换渲染层就行。这个决定后来省了我大量时间。</p>
+
+<h2>二、第一版：Canvas 等距视角（伪 3D）</h2>
+
+<p>我先做了一个"能跑起来"的版本：用原生 Canvas 2D 画等距视角（isometric）的海岛。等距投影的好处是不用引入任何库，一个 HTML 文件就能搞定，性能也轻。</p>
+
+<p>核心就是一套坐标变换——把网格坐标 <code>(gx, gy)</code> 映射到屏幕坐标：</p>
+
+<pre><code>screenX = OX + (gx - gy) * tileW / 2
+screenY = OY + (gx + gy) * tileH / 2</code></pre>
+
+<p>反过来，点击屏幕时把屏幕坐标还原成网格坐标，就能判断用户点的是哪块地、哪座建筑：</p>
+
+<pre><code>a = (sx - OX) / (tileW / 2)
+b = (sy - OY) / (tileH / 2)
+gx = (a + b) / 2
+gy = (b - a) / 2</code></pre>
+
+<p>人物用 Canvas 路径手绘：白衬衫、红领巾、背带裤、小黄帽——这是文章里作者反复调整才满意的形象。宠物用 emoji 表示，靠一个位置历史队列（trail）实现延迟跟随。海浪是几条正弦曲线，云朵是几个椭圆。</p>
+
+<img src="screenshots/02-2d-main.png" alt="2D 等距版主界面">
+<p class="cap">2D 等距版：单文件、加载快、低配设备友好</p>
+
+<p>这一版 42KB，双击就能玩，功能闭环完整。但它有个绕不过去的问题：<strong>它不是真的 3D</strong>。文章最吸引人的卖点就是那个可以立体呈现的海岛，等距视角虽然看起来有立体感，但本质还是贴纸。于是我决定做第二版。</p>
+
+<h2>三、第二版：换成 Three.js 真 3D</h2>
+
+<p>真 3D 必然要引入 Three.js。这里有个工程取舍我纠结了一下：</p>
+
+<table>
+<tr><th>方案</th><th>优点</th><th>缺点</th></tr>
+<tr><td>CDN 引入</td><td>HTML 小、改版本方便</td><td>依赖网络，WebView 封装后离线打不开</td></tr>
+<tr><td>npm + 构建</td><td>工程化规范</td><td>需要构建链，违背"单文件交付"的初衷</td></tr>
+<tr><td><strong>内联 UMD 版</strong></td><td>真 3D + 单文件 + 离线可跑</td><td>HTML 膨胀到 645KB</td></tr>
+</table>
+
+<p>我选了第三种。关键细节：<strong>Three.js 从 r150 开始移除了 UMD 构建，所以要用最后一个带全局 <code>THREE</code> 的版本 r149</strong>。把它下载下来，直接内联进 HTML 的 <code>&lt;script&gt;</code> 标签，游戏代码就能用全局 <code>THREE</code>，既不用 import map 也不用打包器。用一个占位符模板 + 构建脚本生成最终文件，源码可读、成品自包含。</p>
+
+<pre><code>// 源码模板 english-island-3d.src.html
+&lt;script&gt;%%THREE%%&lt;/script&gt;   ← 构建时替换为 three.min.js
+&lt;script&gt; /* 游戏逻辑 */ &lt;/script&gt;</code></pre>
+
+<h3>3D 场景怎么搭</h3>
+
+<p>场景层我做这些事：</p>
+<ul>
+<li><strong>相机与光照</strong>：PerspectiveCamera + HemisphereLight / DirectionalLight / AmbientLight 三光源，开启 PCFSoft 阴影</li>
+<li><strong>海岛</strong>：两层 CylinderGeometry 做沙滩基座和草地，外面套一圈 RingGeometry 当浅水区</li>
+<li><strong>海面</strong>：400×400 的平面，48×48 分段，每帧用正弦函数改顶点高度，再 <code>computeVertexNormals()</code> 让波浪有光照变化</li>
+<li><strong>建筑</strong>：BoxGeometry 墙 + ConeGeometry 屋顶 + 门窗，悬浮标签用 CanvasTexture 画成 Sprite（这样 emoji 和中文都能显示）</li>
+<li><strong>小人</strong>：十几个基础几何体拼装——球体的头、圆柱的腿、ShapeGeometry 的红领巾、半球的小黄帽</li>
+<li><strong>宠物</strong>：几何体拼的小狗，进化时改材质颜色，头顶挂等级徽标</li>
+</ul>
+
+<h3>交互怎么接</h3>
+
+<p>3D 里点击拾取靠 Raycaster：</p>
+
+<pre><code>pointer.set(
+  (clientX - rect.left) / rect.width * 2 - 1,
+  -(clientY - rect.top) / rect.height * 2 + 1
+);
+raycaster.setFromCamera(pointer, camera);
+const hits = raycaster.intersectObjects(buildingGroups, true);</code></pre>
+
+<p>先检测建筑，命中就走到门口并打开面板；没命中就与水平面求交，得到地面坐标走过去。角色移动用插值 + 朝向平滑，相机用 <code>lerp</code> 跟随角色，宠物按角色朝向取反方向偏移一个距离作为跟随点。拖动鼠标改 <code>camAngle</code>，就能旋转视角。</p>
+
+<p>最终成品 645KB，依然是一个 HTML 文件，离线双击可玩。</p>
+
+<h2>四、两个版本怎么共存</h2>
+
+<p>3D 版做完后，我没有删掉 2D 版——两个版本各有用途：</p>
+
+<table>
+<tr><th></th><th>3D 版</th><th>2D 版</th></tr>
+<tr><td>体积</td><td>645KB</td><td>42KB</td></tr>
+<tr><td>渲染</td><td>Three.js 真 3D + 光照阴影</td><td>Canvas 等距投影</td></tr>
+<tr><td>视角</td><td>可拖动旋转</td><td>固定等距</td></tr>
+<tr><td>设备要求</td><td>需要 WebGL，吃 GPU</td><td>极低，老设备也能跑</td></tr>
+<tr><td>适用场景</td><td>主版本、沉浸体验</td><td>低配设备、快速入口</td></tr>
+</table>
+
+<p>两个版本共用同一套游戏逻辑和同一个 localStorage key（<code>english_island_v1</code>），所以进度互通——在 3D 版赚的金币，切到 2D 版还在。这个设计让"换渲染层"的成本几乎为零，也是前面"逻辑与表现解耦"那个决定的回报。</p>
+
+<h2>五、功能全景</h2>
+
+<h3>学习系统</h3>
+<p>词库用了人教版 PEP 三年级上册 6 个单元约 60 个单词，每个词带中文释义和 emoji 配图。四种玩法：</p>
+<ul>
+<li>看图选词：显示 emoji，选对应英文</li>
+<li>听音选图：用 Web Speech API 朗读英文，选对应图片</li>
+<li>单词拼写：打乱字母，点击排序</li>
+<li>情景对话：8 组日常对话，选合适的回答</li>
+</ul>
+<p>答对给金币和成长值，连续答对额外给钻石。数据记到 <code>S.learned</code> 和 <code>S.today</code>，家长中心直接读这两份数据。</p>
+
+<img src="screenshots/04-quiz-pic.png" alt="看图选词答题界面">
+<p class="cap">看图选词答题界面（4 选 1，答对有语音反馈）</p>
+
+<h3>宠物养成</h3>
+<p>6 阶进化，经验值驱动等级：🐶 波波 → 🐱 咪咪 → 🦊 闪闪 → 🐼 团团 → 🦁 威威 → 🐉 龙龙。答题和喂食都能加经验。装扮商城有墨镜、蝴蝶结、皇冠、宇航头盔，买了之后 3D 版宠物头顶会挂上对应徽标。</p>
+
+<img src="screenshots/05-pet.png" alt="宠物养成界面">
+<p class="cap">宠物养成面板：等级、成长值、进化预览、装扮商城</p>
+
+<h3>游乐场</h3>
+<p>四个小游戏：钓鱼（时机收竿）、五子棋（带简易 AI）、飞行棋（掷骰子竞速）、单词翻翻乐（记忆配对）。小游戏和主游戏只通过金币数据耦合，互不干扰。</p>
+
+<img src="screenshots/06-games.png" alt="游乐场">
+<p class="cap">游乐场：四个小游戏入口</p>
+
+<h3>家长中心</h3>
+<p>给家长看的数据面板：今日新词、今日答题、累计时长、正确率、掌握单词数、近 7 天记录。学习数据只存在本机浏览器，不上传服务器——这点对儿童产品很重要。</p>
+
+<img src="screenshots/07-parent.png" alt="家长中心">
+<p class="cap">家长中心：学习数据与近 7 天记录</p>
+
+<h2>六、验证：别只信"看起来没问题"</h2>
+
+<p>这个项目有几个坑，值得单独记一笔：</p>
+
+<ol>
+<li><strong>弹窗空引用</strong>：<code>openModal</code> 里先读 <code>$('#mTitle').textContent</code> 再写 innerHTML，元素还没创建就访问，直接报错。修复：删掉那行，标题已在模板字符串里。</li>
+<li><strong>括号匹配</strong>：记忆翻翻乐的一行式代码里 <code>setTimeout</code> 少了个右括号，<code>node --check</code> 直接抓出来。修复：把那段重写成多行。</li>
+<li><strong>无头 Chrome 截不了图</strong>：游戏有无限 <code>requestAnimationFrame</code> 循环，headless 模式永远等不到页面"静止"，截图命令挂死。修复：做一个"有限帧"副本（跑 180 帧后不再请求下一帧），截图就能完成。</li>
+<li><strong>3D 强光过曝</strong>：三光源强度太高，草地被冲成淡黄色。修复：降低 Hemisphere / Directional / Ambient 强度，草地恢复绿色。</li>
+<li><strong>浅水圈盖住海</strong>：RingGeometry 半径太大，蓝色海面看不见。修复：缩小到岛半径 +1.6。</li>
+</ol>
+
+<p>验证手段：</p>
+<ul>
+<li><code>node --check</code> 检查语法</li>
+<li>自建 DOM / WebGL 打桩，在 Node 里执行完整脚本，跑通所有界面和交互路径</li>
+<li>无头 Chrome（swiftshader 软件渲染）真实截图，确认 WebGL 画面正常</li>
+</ul>
+
+<div class="box green">
+<strong>一个体会</strong>：AI 生成的代码"看起来对"和"真的能跑"之间，差的就是这些验证环节。<code>node --check</code> + 关键路径冒烟测试 + 真实浏览器截图，这三步花的时间不到十分钟，但能拦住绝大多数低级错误。
+</div>
+
+<h2>七、上线：从本地文件到公网链接</h2>
+
+<p>最后一步是发布。我建了一个干净的发布目录，只放要发布的文件：</p>
+
+<pre><code>publish/
+├── index.html              ← 版本选择入口页
+├── english-island.html     ← 3D 版
+└── english-island-2d.html  ← 2D 版</code></pre>
+
+<p>入口页提供两个卡片让用户选版本，三个页面都接入了访问统计标签。然后用 WorkBuddy 的 sites 发布能力，按静态站点部署，拿到公网链接。</p>
+
+<p>代码同步推到了 GitHub，README 里写了在线地址、两版说明、截图和功能清单，方便别人直接上手。</p>
+
+<div class="links">
+<div class="lbl">🔗 在线试玩（公网地址）</div>
+<div class="row"><a href="https://english-island-game-01823.app.workbuddy.host/?sharecode=3CLI34SVBI">https://english-island-game-01823.app.workbuddy.host/?sharecode=3CLI34SVBI</a></div>
+<div class="lbl" style="margin-top:18px">🔗 源码仓库（GitHub）</div>
+<div class="row"><a href="https://github.com/cugbtang/english-learning-island">https://github.com/cugbtang/english-learning-island</a></div>
+</div>
+
+<h2>八、写在最后</h2>
+
+<p>回到开头那个问题：AI 时代"人人都能做游戏"是真的吗？</p>
+
+<p>这次复刻的经验是——<strong>AI 极大降低了"从 0 到能跑"的门槛，但"从能跑到好用"依然需要工程判断</strong>。比如：功能骨架和表现层解耦、选 UMD 内联保证离线可跑、用轻量 mock 做冒烟测试、用无头浏览器做视觉验收——这些决定 AI 不会替你做，而它们恰恰是项目能不能交付的关键。</p>
+
+<p>另一个感受是：软文里的"全程没写一行代码"是一种叙事，不是方法。真正值得学的是<strong>把模糊需求拆成可执行清单、把大问题切成可验证的小步、每一步都验收</strong>。这套方法论，跟写不写代码无关。</p>
+
+<p>游戏本身还有几个没做完的地方：家园装扮目前只是占位提示，象棋因为复杂度跳过了，3D 版建筑标签有轻微重叠。感兴趣的可以去 GitHub 上继续完善。</p>
+
+<p>如果你也想给孩子做一个学习类的小应用，希望这篇复盘能给你一点参考。代码和在线地址都在上面，直接拿去改就行。</p>
+
+<footer>本文为技术复盘，代码与截图已开源 · 人教 PEP 单词内容用于教育目的</footer>
+
+</article>
+</body>
+</html>
